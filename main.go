@@ -28,7 +28,7 @@ func main() {
 		log.Fatalf("failed to init vanity handler: %v", err)
 	}
 	handler := http.NewServeMux()
-	// Avoid vanity handler panic on "/" when no static/index is configured.
+	// Redirect the site root to the VCS URL; the vanity handler answers "/" with 404.
 	handler.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" || r.URL.Path == "" {
 			base := strings.TrimRight(vcsURL, "/")
