@@ -32,6 +32,10 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: Go vet
+        run: go vet ./...
+      - name: Go test
+        run: go test ./...
       - name: Build Lambda binary (linux/arm64)
         env:
           GOOS: linux
