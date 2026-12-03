@@ -70,3 +70,9 @@ jobs:
             --function-name ${LAMBDA_NAME} \
             --s3-bucket ${ARTIFACT_BUCKET} \
             --s3-key lambda/vanity-${{ steps.version.outputs.version }}/function.zip
+      - name: Wait for Lambda update to finish
+        run: |
+          aws lambda wait function-updated-v2 --function-name "${LAMBDA_NAME}"
+          aws lambda get-function-configuration \
+            --function-name "${LAMBDA_NAME}" \
+            --query '{State: State, LastUpdateStatus: LastUpdateStatus, CodeSha256: CodeSha256}'
