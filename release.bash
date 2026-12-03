@@ -19,6 +19,15 @@ fi
 TAG="$1"
 MSG="${2:-"Release ${TAG}"}"
 
+# Semantic Versioning 2.0.0 with a "v" prefix, e.g. v1.2.3, v1.2.3-rc.1, v1.2.3+build.5
+SEMVER_NUM='(0|[1-9][0-9]*)'
+SEMVER_ID='(0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)'
+SEMVER_RE="^v${SEMVER_NUM}\.${SEMVER_NUM}\.${SEMVER_NUM}(-${SEMVER_ID}(\.${SEMVER_ID})*)?(\+[0-9a-zA-Z-]+(\.[0-9a-zA-Z-]+)*)?$"
+if ! [[ "${TAG}" =~ ${SEMVER_RE} ]]; then
+	echo "$NAME: error: Tag '${TAG}' is not a valid semantic version (vMAJOR.MINOR.PATCH)." >&2
+	exit 1
+fi
+
 if ! git diff --quiet || ! git diff --cached --quiet; then
 	echo "$NAME: error: Working tree is not clean." >&2
 	exit 1
