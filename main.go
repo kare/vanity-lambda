@@ -14,13 +14,13 @@ import (
 func main() {
 	domain := os.Getenv("VANITY_DOMAIN")
 	vcsURL := os.Getenv("VANITY_VCSURL")
+	if vcsURL == "" {
+		log.Fatal("VANITY_VCSURL must be set, e.g. https://github.com/kare/")
+	}
 
-	opts := []vanity.Option{}
+	opts := []vanity.Option{vanity.VCSURL(vcsURL)}
 	if domain != "" {
 		opts = append(opts, vanity.Domain(domain))
-	}
-	if vcsURL != "" {
-		opts = append(opts, vanity.VCSURL(vcsURL))
 	}
 
 	h, err := vanity.NewHandlerWithOptions(opts...)
@@ -31,12 +31,8 @@ func main() {
 	// Avoid vanity handler panic on "/" when no static/index is configured.
 	handler.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" || r.URL.Path == "" {
-			if vcsURL != "" {
-				base := strings.TrimRight(vcsURL, "/")
-				http.Redirect(w, r, base+r.URL.Path, http.StatusFound)
-				return
-			}
-			http.NotFound(w, r)
+			base := strings.TrimRight(vcsURL, "/")
+			http.Redirect(w, r, base+r.URL.Path, http.StatusFound)
 			return
 		}
 		h.ServeHTTP(w, r)
