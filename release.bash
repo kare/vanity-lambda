@@ -35,8 +35,6 @@ if [ "${CURRENT_BRANCH}" != "main" ]; then
 	exit 1
 fi
 
-git commit --allow-empty -m "release: github.com/kare/vanity-lambda ${TAG}"
 git tag -a "${TAG}" -m "${MSG}"
-git push "${REMOTE}" "${CURRENT_BRANCH}"
-git push "${REMOTE}" "${TAG}"
+git push "${REMOTE}" "refs/tags/${TAG}"
 
