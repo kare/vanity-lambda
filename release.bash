@@ -44,6 +44,18 @@ if [ "${CURRENT_BRANCH}" != "main" ]; then
 	exit 1
 fi
 
+if ! git fetch --quiet "${REMOTE}" "${CURRENT_BRANCH}"; then
+	echo "$NAME: error: Could not fetch '${CURRENT_BRANCH}' from '${REMOTE}'." >&2
+	exit 1
+fi
+LOCAL_HEAD="$(git rev-parse HEAD)"
+REMOTE_HEAD="$(git rev-parse FETCH_HEAD)"
+if [ "${LOCAL_HEAD}" != "${REMOTE_HEAD}" ]; then
+	echo "$NAME: error: Local '${CURRENT_BRANCH}' (${LOCAL_HEAD:0:7}) is not in sync with '${REMOTE}/${CURRENT_BRANCH}' (${REMOTE_HEAD:0:7})." >&2
+	echo "$NAME: hint: Run 'git pull --ff-only ${REMOTE} ${CURRENT_BRANCH}' or push your local commits through a pull request." >&2
+	exit 1
+fi
+
 git tag -a "${TAG}" -m "${MSG}"
 git push "${REMOTE}" "refs/tags/${TAG}"
 
