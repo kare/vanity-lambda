@@ -23,7 +23,7 @@ jobs:
       LAMBDA_NAME: ${{ vars.LAMBDA_NAME }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7.0.0
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
       - name: Verify tag points to a commit on main
