@@ -13,17 +13,15 @@ import (
 
 func main() {
 	domain := os.Getenv("VANITY_DOMAIN")
+	if domain == "" {
+		log.Fatal("VANITY_DOMAIN must be set, e.g. kkn.fi")
+	}
 	vcsURL := os.Getenv("VANITY_VCSURL")
 	if vcsURL == "" {
 		log.Fatal("VANITY_VCSURL must be set, e.g. https://github.com/kare/")
 	}
 
-	opts := []vanity.Option{vanity.VCSURL(vcsURL)}
-	if domain != "" {
-		opts = append(opts, vanity.Domain(domain))
-	}
-
-	h, err := vanity.NewHandlerWithOptions(opts...)
+	h, err := vanity.NewHandlerWithOptions(vanity.Domain(domain), vanity.VCSURL(vcsURL))
 	if err != nil {
 		log.Fatalf("failed to init vanity handler: %v", err)
 	}
