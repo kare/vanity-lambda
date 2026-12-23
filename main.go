@@ -8,7 +8,7 @@ import (
 
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/awslabs/aws-lambda-go-api-proxy/httpadapter"
-	"kkn.fi/vanity"
+	"kkn.fi/vanity/v2"
 )
 
 func main() {
