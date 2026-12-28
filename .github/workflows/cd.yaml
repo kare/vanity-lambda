@@ -83,3 +83,7 @@ jobs:
           aws lambda get-function-configuration \
             --function-name "${LAMBDA_NAME}" \
             --query '{State: State, LastUpdateStatus: LastUpdateStatus, CodeSha256: CodeSha256}'
+      - name: Upload artifact to S3 (current release)
+        run: |
+          aws s3 cp function.zip \
+            "s3://${ARTIFACT_BUCKET}/lambda/vanity/function.zip"
