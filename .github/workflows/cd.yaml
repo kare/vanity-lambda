@@ -80,6 +80,12 @@ jobs:
       - name: Wait for Lambda update to finish
         run: |
           aws lambda wait function-updated-v2 --function-name "${LAMBDA_NAME}"
+      - name: Upload artifact to S3 (current release)
+        run: |
+          aws s3 cp function.zip \
+            "s3://${ARTIFACT_BUCKET}/lambda/vanity/function.zip"
+      - name: Show deployed function
+        run: |
           aws lambda get-function-configuration \
             --function-name "${LAMBDA_NAME}" \
             --query '{State: State, LastUpdateStatus: LastUpdateStatus, CodeSha256: CodeSha256}'
