@@ -80,6 +80,15 @@ jobs:
       - name: Wait for Lambda update to finish
         run: |
           aws lambda wait function-updated-v2 --function-name "${LAMBDA_NAME}"
+      - name: Verify the deployed function
+        run: |
+          EXPECTED='<meta name="go-import" content="kkn.fi/vanity git https://github.com/kare/vanity">'
+          BODY="$(curl --fail --silent --show-error --max-time 10 \
+            --retry 5 --retry-all-errors "https://kkn.fi/vanity?go-get=1")"
+          if [ "$BODY" != "$EXPECTED" ]; then
+            echo "::error::Unexpected answer from https://kkn.fi/vanity?go-get=1: $BODY"
+            exit 1
+          fi
       - name: Upload artifact to S3 (current release)
         run: |
           aws s3 cp function.zip \
