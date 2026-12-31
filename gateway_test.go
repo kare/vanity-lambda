@@ -172,6 +172,12 @@ func TestHandleRequestRejectsControlCharacters(t *testing.T) {
 			if resp.StatusCode != http.StatusBadRequest {
 				t.Errorf("got status %d, want %d", resp.StatusCode, http.StatusBadRequest)
 			}
+			if got, want := resp.Headers["Content-Type"], "text/plain; charset=utf-8"; got != want {
+				t.Errorf("got content type %q, want %q", got, want)
+			}
+			if got, want := resp.Headers["X-Content-Type-Options"], "nosniff"; got != want {
+				t.Errorf("got content type options %q, want %q", got, want)
+			}
 		})
 	}
 }

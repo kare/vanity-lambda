@@ -51,6 +51,12 @@ func TestHandler(t *testing.T) {
 			wantStatus: http.StatusMethodNotAllowed,
 			wantAllow:  "GET, HEAD",
 		},
+		"method in lower case is not allowed": {
+			method:     "get",
+			path:       "/vanity",
+			wantStatus: http.StatusMethodNotAllowed,
+			wantAllow:  "GET, HEAD",
+		},
 	}
 	handler, err := newHandler("kkn.fi", "https://github.com/kare")
 	if err != nil {
@@ -75,6 +81,9 @@ func TestHandler(t *testing.T) {
 			}
 			if got := resp.Headers["Allow"]; got != tt.wantAllow {
 				t.Errorf("got allow %q, want %q", got, tt.wantAllow)
+			}
+			if tt.wantBody == goImport && resp.Headers["Content-Type"] != "text/html; charset=utf-8" {
+				t.Errorf("got content type %q, want HTML", resp.Headers["Content-Type"])
 			}
 			if tt.wantBody != "" && resp.Body != tt.wantBody {
 				t.Errorf("got body %q, want %q", resp.Body, tt.wantBody)
