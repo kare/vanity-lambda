@@ -54,6 +54,9 @@ func TestHandleRequestPassesThePath(t *testing.T) {
 		"without a leading slash":  {rawPath: "vanity", want: "/vanity"},
 		"with an at sign first":    {rawPath: "@example.com/vanity", want: "/@example.com/vanity"},
 		"with two leading slashes": {rawPath: "//example.com/vanity", want: "//example.com/vanity"},
+		"with a question mark":     {rawPath: "/vanity?go-get=0", want: "/vanity?go-get=0"},
+		"with a number sign":       {rawPath: "/vanity#top", want: "/vanity#top"},
+		"with an encoded slash":    {rawPath: "/vanity%2Fv2", want: "/vanity/v2"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

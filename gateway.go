@@ -31,7 +31,10 @@ func newRequest(ctx context.Context, event events.APIGatewayV2HTTPRequest) (*htt
 	if strings.ContainsFunc(event.RawPath, unicode.IsControl) {
 		return nil, errors.New("control character in path")
 	}
-	path := "/" + strings.TrimPrefix(event.RawPath, "/")
+	// These characters are a part of the path here. Without escaping they would
+	// start the query or the fragment of the URL.
+	escapeDelimiters := strings.NewReplacer("?", "%3F", "#", "%23")
+	path := "/" + strings.TrimPrefix(escapeDelimiters.Replace(event.RawPath), "/")
 	url := "https://" + event.RequestContext.DomainName + path
 	if event.RawQueryString != "" {
 		url += "?" + event.RawQueryString
