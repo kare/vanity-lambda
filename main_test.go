@@ -41,19 +41,32 @@ func TestHandleRequest(t *testing.T) {
 }
 
 func TestHandleRequestDoesNotPrintControlCharacters(t *testing.T) {
-	adapter := httpadapter.NewV2(http.NotFoundHandler())
-	event := events.APIGatewayV2HTTPRequest{RawPath: "/new\nline"}
-	event.RequestContext.DomainName = "kkn.fi"
-	event.RequestContext.HTTP.Method = http.MethodGet
-	event.RequestContext.HTTP.Path = event.RawPath
+	tests := map[string]struct {
+		rawPath string
+		method  string
+		path    string
+	}{
+		"in both paths":           {rawPath: "/new\nline", method: http.MethodGet, path: "/new\nline"},
+		"in the path without raw": {rawPath: "", method: http.MethodGet, path: "/new\nline"},
+		"in the method":           {rawPath: "/", method: "GE\nT", path: "/"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			adapter := httpadapter.NewV2(http.NotFoundHandler())
+			event := events.APIGatewayV2HTTPRequest{RawPath: tt.rawPath}
+			event.RequestContext.DomainName = "kkn.fi"
+			event.RequestContext.HTTP.Method = tt.method
+			event.RequestContext.HTTP.Path = tt.path
 
-	output := captureStdout(t, func() {
-		if _, err := handleRequest(adapter)(context.Background(), event); err != nil {
-			t.Errorf("got error %v, want none", err)
-		}
-	})
-	if output != "" {
-		t.Errorf("got output %q, want none", output)
+			output := captureStdout(t, func() {
+				if _, err := handleRequest(adapter)(context.Background(), event); err != nil {
+					t.Errorf("got error %v, want none", err)
+				}
+			})
+			if output != "" {
+				t.Errorf("got output %q, want none", output)
+			}
+		})
 	}
 }
 

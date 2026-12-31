@@ -54,9 +54,9 @@ type requestHandler func(context.Context, events.APIGatewayV2HTTPRequest) (event
 
 func handleRequest(adapter *httpadapter.HandlerAdapterV2) requestHandler {
 	return func(ctx context.Context, event events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
-		// The adapter prints a path that it cannot parse, and a line break in
-		// it would let the request forge log lines.
-		if strings.ContainsFunc(event.RawPath, unicode.IsControl) {
+		// The adapter prints the method and the path of a request that it cannot
+		// parse, and a line break in them would let the request forge log lines.
+		if hasControlCharacter(event) {
 			return badRequest(), nil
 		}
 		if _, err := adapter.EventToRequest(event); err != nil {
@@ -64,6 +64,11 @@ func handleRequest(adapter *httpadapter.HandlerAdapterV2) requestHandler {
 		}
 		return adapter.ProxyWithContext(ctx, event)
 	}
+}
+
+func hasControlCharacter(event events.APIGatewayV2HTTPRequest) bool {
+	request := event.RequestContext.HTTP
+	return strings.ContainsFunc(event.RawPath+request.Path+request.Method, unicode.IsControl)
 }
 
 func badRequest() events.APIGatewayV2HTTPResponse {
