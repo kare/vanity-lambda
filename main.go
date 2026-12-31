@@ -23,9 +23,18 @@ func main() {
 		log.Fatal("VANITY_VCSURL must be set, e.g. https://github.com/kare/")
 	}
 
-	h, err := vanity.NewHandlerWithOptions(vanity.Domain(domain), vanity.VCSURL(vcsURL))
+	handler, err := newHandler(domain, vcsURL)
 	if err != nil {
 		log.Fatalf("failed to init vanity handler: %v", err)
+	}
+	adapter := httpadapter.NewV2(handler)
+	lambda.Start(handleRequest(adapter))
+}
+
+func newHandler(domain, vcsURL string) (http.Handler, error) {
+	h, err := vanity.NewHandlerWithOptions(vanity.Domain(domain), vanity.VCSURL(vcsURL))
+	if err != nil {
+		return nil, err
 	}
 	handler := http.NewServeMux()
 	// Redirect the site root to the VCS URL; the vanity handler answers "/" with 404.
@@ -37,8 +46,7 @@ func main() {
 		}
 		h.ServeHTTP(w, r)
 	})
-	adapter := httpadapter.NewV2(handler)
-	lambda.Start(handleRequest(adapter))
+	return handler, nil
 }
 
 type requestHandler func(context.Context, events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error)
