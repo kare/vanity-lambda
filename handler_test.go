@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/aws/aws-lambda-go/events"
-	"github.com/awslabs/aws-lambda-go-api-proxy/httpadapter"
 )
 
 func TestHandler(t *testing.T) {
@@ -57,7 +56,7 @@ func TestHandler(t *testing.T) {
 	if err != nil {
 		t.Fatalf("got error %v, want none", err)
 	}
-	handle := handleRequest(httpadapter.NewV2(handler))
+	handle := handleRequest(handler)
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			event := events.APIGatewayV2HTTPRequest{RawPath: tt.path, RawQueryString: tt.query}
