@@ -45,6 +45,43 @@ func TestHandleRequestPassesTheRequest(t *testing.T) {
 	}
 }
 
+func TestHandleRequestPassesThePath(t *testing.T) {
+	tests := map[string]struct {
+		rawPath string
+		want    string
+	}{
+		"empty":                    {rawPath: "", want: "/"},
+		"without a leading slash":  {rawPath: "vanity", want: "/vanity"},
+		"with an at sign first":    {rawPath: "@example.com/vanity", want: "/@example.com/vanity"},
+		"with two leading slashes": {rawPath: "//example.com/vanity", want: "//example.com/vanity"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			event := events.APIGatewayV2HTTPRequest{RawPath: tt.rawPath, RawQueryString: "go-get=1"}
+			event.RequestContext.DomainName = "kkn.fi"
+			event.RequestContext.HTTP.Method = http.MethodGet
+
+			var got *http.Request
+			handler := http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = r })
+			if _, err := handleRequest(handler)(context.Background(), event); err != nil {
+				t.Fatalf("got error %v, want none", err)
+			}
+			if got == nil {
+				t.Fatal("the handler did not get the request")
+			}
+			if got.Host != "kkn.fi" {
+				t.Errorf("got host %q, want %q", got.Host, "kkn.fi")
+			}
+			if got.URL.Path != tt.want {
+				t.Errorf("got path %q, want %q", got.URL.Path, tt.want)
+			}
+			if got.URL.RawQuery != "go-get=1" {
+				t.Errorf("got query %q, want %q", got.URL.RawQuery, "go-get=1")
+			}
+		})
+	}
+}
+
 func TestHandleRequestReturnsTheResponse(t *testing.T) {
 	tests := map[string]struct {
 		handler    http.HandlerFunc

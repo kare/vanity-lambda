@@ -31,7 +31,8 @@ func newRequest(ctx context.Context, event events.APIGatewayV2HTTPRequest) (*htt
 	if strings.ContainsFunc(event.RawPath, unicode.IsControl) {
 		return nil, errors.New("control character in path")
 	}
-	url := "https://" + event.RequestContext.DomainName + event.RawPath
+	path := "/" + strings.TrimPrefix(event.RawPath, "/")
+	url := "https://" + event.RequestContext.DomainName + path
 	if event.RawQueryString != "" {
 		url += "?" + event.RawQueryString
 	}
