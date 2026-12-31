@@ -3,8 +3,10 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"strings"
+	"unicode"
 
 	"github.com/aws/aws-lambda-go/events"
 )
@@ -26,6 +28,9 @@ func handleRequest(handler http.Handler) requestHandler {
 }
 
 func newRequest(ctx context.Context, event events.APIGatewayV2HTTPRequest) (*http.Request, error) {
+	if strings.ContainsFunc(event.RawPath, unicode.IsControl) {
+		return nil, errors.New("control character in path")
+	}
 	url := "https://" + event.RequestContext.DomainName + event.RawPath
 	if event.RawQueryString != "" {
 		url += "?" + event.RawQueryString

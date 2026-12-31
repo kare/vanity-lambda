@@ -110,3 +110,31 @@ func TestHandleRequestReturnsTheResponse(t *testing.T) {
 		})
 	}
 }
+
+func TestHandleRequestRejectsControlCharacters(t *testing.T) {
+	tests := map[string]string{
+		"line break":               "/new\nline",
+		"delete":                   "/new\u007fline",
+		"first of the C1 controls": "/new\u0080line",
+		"next line":                "/new\u0085line",
+		"last of the C1 controls":  "/new\u009fline",
+	}
+	for name, path := range tests {
+		t.Run(name, func(t *testing.T) {
+			handler := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+				t.Error("the handler got the request")
+			})
+			event := events.APIGatewayV2HTTPRequest{RawPath: path}
+			event.RequestContext.DomainName = "kkn.fi"
+			event.RequestContext.HTTP.Method = http.MethodGet
+
+			resp, err := handleRequest(handler)(context.Background(), event)
+			if err != nil {
+				t.Fatalf("got error %v, want none", err)
+			}
+			if resp.StatusCode != http.StatusBadRequest {
+				t.Errorf("got status %d, want %d", resp.StatusCode, http.StatusBadRequest)
+			}
+		})
+	}
+}
