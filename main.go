@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"unicode"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/aws/aws-lambda-go/lambda"
@@ -53,13 +54,27 @@ type requestHandler func(context.Context, events.APIGatewayV2HTTPRequest) (event
 
 func handleRequest(adapter *httpadapter.HandlerAdapterV2) requestHandler {
 	return func(ctx context.Context, event events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
+		// The adapter prints the method and the path of a request that it cannot
+		// parse, and a line break in them would let the request forge log lines.
+		if hasControlCharacter(event) {
+			return badRequest(), nil
+		}
 		if _, err := adapter.EventToRequest(event); err != nil {
-			return events.APIGatewayV2HTTPResponse{
-				StatusCode: http.StatusBadRequest,
-				Headers:    map[string]string{"Content-Type": "text/plain; charset=utf-8"},
-				Body:       http.StatusText(http.StatusBadRequest) + "\n",
-			}, nil
+			return badRequest(), nil
 		}
 		return adapter.ProxyWithContext(ctx, event)
+	}
+}
+
+func hasControlCharacter(event events.APIGatewayV2HTTPRequest) bool {
+	request := event.RequestContext.HTTP
+	return strings.ContainsFunc(event.RawPath+request.Path+request.Method, unicode.IsControl)
+}
+
+func badRequest() events.APIGatewayV2HTTPResponse {
+	return events.APIGatewayV2HTTPResponse{
+		StatusCode: http.StatusBadRequest,
+		Headers:    map[string]string{"Content-Type": "text/plain; charset=utf-8"},
+		Body:       http.StatusText(http.StatusBadRequest) + "\n",
 	}
 }
