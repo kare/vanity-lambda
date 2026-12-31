@@ -1,6 +1,6 @@
 module github.com/kare/vanity-lambda
 
-go 1.27.4
+go 1.26
 
 require (
 	github.com/aws/aws-lambda-go v1.55.1
