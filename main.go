@@ -1,16 +1,12 @@
 package main
 
 import (
-	"context"
 	"log"
 	"net/http"
 	"os"
 	"strings"
-	"unicode"
 
-	"github.com/aws/aws-lambda-go/events"
 	"github.com/aws/aws-lambda-go/lambda"
-	"github.com/awslabs/aws-lambda-go-api-proxy/httpadapter"
 	"kkn.fi/vanity/v2"
 )
 
@@ -28,8 +24,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("failed to init vanity handler: %v", err)
 	}
-	adapter := httpadapter.NewV2(handler)
-	lambda.Start(handleRequest(adapter))
+	lambda.Start(handleRequest(handler))
 }
 
 func newHandler(domain, vcsURL string) (http.Handler, error) {
@@ -48,33 +43,4 @@ func newHandler(domain, vcsURL string) (http.Handler, error) {
 		h.ServeHTTP(w, r)
 	})
 	return handler, nil
-}
-
-type requestHandler func(context.Context, events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error)
-
-func handleRequest(adapter *httpadapter.HandlerAdapterV2) requestHandler {
-	return func(ctx context.Context, event events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
-		// The adapter prints the method and the path of a request that it cannot
-		// parse, and a line break in them would let the request forge log lines.
-		if hasControlCharacter(event) {
-			return badRequest(), nil
-		}
-		if _, err := adapter.EventToRequest(event); err != nil {
-			return badRequest(), nil
-		}
-		return adapter.ProxyWithContext(ctx, event)
-	}
-}
-
-func hasControlCharacter(event events.APIGatewayV2HTTPRequest) bool {
-	request := event.RequestContext.HTTP
-	return strings.ContainsFunc(event.RawPath+request.Path+request.Method, unicode.IsControl)
-}
-
-func badRequest() events.APIGatewayV2HTTPResponse {
-	return events.APIGatewayV2HTTPResponse{
-		StatusCode: http.StatusBadRequest,
-		Headers:    map[string]string{"Content-Type": "text/plain; charset=utf-8"},
-		Body:       http.StatusText(http.StatusBadRequest) + "\n",
-	}
 }

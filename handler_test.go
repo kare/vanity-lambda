@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/aws/aws-lambda-go/events"
-	"github.com/awslabs/aws-lambda-go-api-proxy/httpadapter"
 )
 
 func TestHandler(t *testing.T) {
@@ -52,12 +51,18 @@ func TestHandler(t *testing.T) {
 			wantStatus: http.StatusMethodNotAllowed,
 			wantAllow:  "GET, HEAD",
 		},
+		"method in lower case is not allowed": {
+			method:     "get",
+			path:       "/vanity",
+			wantStatus: http.StatusMethodNotAllowed,
+			wantAllow:  "GET, HEAD",
+		},
 	}
 	handler, err := newHandler("kkn.fi", "https://github.com/kare")
 	if err != nil {
 		t.Fatalf("got error %v, want none", err)
 	}
-	handle := handleRequest(httpadapter.NewV2(handler))
+	handle := handleRequest(handler)
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			event := events.APIGatewayV2HTTPRequest{RawPath: tt.path, RawQueryString: tt.query}
@@ -76,6 +81,9 @@ func TestHandler(t *testing.T) {
 			}
 			if got := resp.Headers["Allow"]; got != tt.wantAllow {
 				t.Errorf("got allow %q, want %q", got, tt.wantAllow)
+			}
+			if tt.wantBody == goImport && resp.Headers["Content-Type"] != "text/html; charset=utf-8" {
+				t.Errorf("got content type %q, want HTML", resp.Headers["Content-Type"])
 			}
 			if tt.wantBody != "" && resp.Body != tt.wantBody {
 				t.Errorf("got body %q, want %q", resp.Body, tt.wantBody)

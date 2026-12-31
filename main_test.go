@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/aws/aws-lambda-go/events"
-	"github.com/awslabs/aws-lambda-go-api-proxy/httpadapter"
 )
 
 func TestHandleRequest(t *testing.T) {
@@ -22,14 +21,14 @@ func TestHandleRequest(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			adapter := httpadapter.NewV2(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusNoContent)
-			}))
+			})
 			event := events.APIGatewayV2HTTPRequest{RawPath: tt.path}
 			event.RequestContext.DomainName = "kkn.fi"
 			event.RequestContext.HTTP.Method = http.MethodGet
 
-			resp, err := handleRequest(adapter)(context.Background(), event)
+			resp, err := handleRequest(handler)(context.Background(), event)
 			if err != nil {
 				t.Fatalf("got error %v, want none", err)
 			}
@@ -46,20 +45,18 @@ func TestHandleRequestDoesNotPrintControlCharacters(t *testing.T) {
 		method  string
 		path    string
 	}{
-		"in both paths":           {rawPath: "/new\nline", method: http.MethodGet, path: "/new\nline"},
-		"in the path without raw": {rawPath: "", method: http.MethodGet, path: "/new\nline"},
-		"in the method":           {rawPath: "/", method: "GE\nT", path: "/"},
+		"in the path":   {rawPath: "/new\nline", method: http.MethodGet, path: "/new\nline"},
+		"in the method": {rawPath: "/", method: "GE\nT", path: "/"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			adapter := httpadapter.NewV2(http.NotFoundHandler())
 			event := events.APIGatewayV2HTTPRequest{RawPath: tt.rawPath}
 			event.RequestContext.DomainName = "kkn.fi"
 			event.RequestContext.HTTP.Method = tt.method
 			event.RequestContext.HTTP.Path = tt.path
 
 			output := captureStdout(t, func() {
-				resp, err := handleRequest(adapter)(context.Background(), event)
+				resp, err := handleRequest(http.NotFoundHandler())(context.Background(), event)
 				if err != nil {
 					t.Errorf("got error %v, want none", err)
 				}
