@@ -59,8 +59,12 @@ func TestHandleRequestDoesNotPrintControlCharacters(t *testing.T) {
 			event.RequestContext.HTTP.Path = tt.path
 
 			output := captureStdout(t, func() {
-				if _, err := handleRequest(adapter)(context.Background(), event); err != nil {
+				resp, err := handleRequest(adapter)(context.Background(), event)
+				if err != nil {
 					t.Errorf("got error %v, want none", err)
+				}
+				if resp.StatusCode != http.StatusBadRequest {
+					t.Errorf("got status %d, want %d", resp.StatusCode, http.StatusBadRequest)
 				}
 			})
 			if output != "" {
