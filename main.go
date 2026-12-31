@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"os"
 	"strings"
 
+	"github.com/aws/aws-lambda-go/events"
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/awslabs/aws-lambda-go-api-proxy/httpadapter"
 	"kkn.fi/vanity/v2"
@@ -36,5 +38,20 @@ func main() {
 		h.ServeHTTP(w, r)
 	})
 	adapter := httpadapter.NewV2(handler)
-	lambda.Start(adapter.ProxyWithContext)
+	lambda.Start(handleRequest(adapter))
+}
+
+type requestHandler func(context.Context, events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error)
+
+func handleRequest(adapter *httpadapter.HandlerAdapterV2) requestHandler {
+	return func(ctx context.Context, event events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
+		if _, err := adapter.EventToRequest(event); err != nil {
+			return events.APIGatewayV2HTTPResponse{
+				StatusCode: http.StatusBadRequest,
+				Headers:    map[string]string{"Content-Type": "text/plain; charset=utf-8"},
+				Body:       http.StatusText(http.StatusBadRequest) + "\n",
+			}, nil
+		}
+		return adapter.ProxyWithContext(ctx, event)
+	}
 }
