@@ -1,0 +1,57 @@
+name: Claude
+
+# Reviews a pull request when its owner asks for it in a comment:
+# "@claude review this". Review only: Claude cannot edit, commit or push.
+#
+# issue_comment is the only trigger on purpose: GitHub runs it from main, so a
+# pull request cannot change its own review.
+on:
+  issue_comment:
+    types:
+      - created
+
+# Claude writes its comments with the Claude GitHub App's token, which the
+# action gets through OIDC (id-token). GITHUB_TOKEN itself stays read-only.
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+  actions: read
+  id-token: write
+
+jobs:
+  review:
+    name: Answer @claude
+    if: >-
+      github.event.issue.pull_request &&
+      contains(github.event.comment.body, '@claude') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # On the job, not the workflow: there, a comment without @claude would
+    # replace a review that is waiting for its turn.
+    concurrency:
+      group: claude-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Claude
+        uses: anthropics/claude-code-action@v1.0.298
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # contents: read replaces the app token's default, write.
+          additional_permissions: |
+            contents: read
+            actions: read
+          # The action allows edits, commits and pushes by default. Permission
+          # mode "default" denies every tool that is not allowed, and denying
+          # the git commands also denies the action's own wrappers for them.
+          claude_args: >-
+            --permission-mode default
+            --allowedTools mcp__github_inline_comment__create_inline_comment
+            --disallowedTools "Edit,Write,NotebookEdit,Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(git rm:*)"
+            --append-system-prompt "You only review pull requests in this repository. You cannot edit, commit or push. Post each finding that needs a change as an inline comment on the changed line with mcp__github_inline_comment__create_inline_comment and confirmed: true. Each one opens a review thread, and main cannot be merged until every thread is resolved. Do not post findings that need no change. Put a short summary in your progress comment. When nothing needs a change, say so there and open no thread."
